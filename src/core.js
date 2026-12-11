@@ -127,6 +127,11 @@ const DEMO_PRODUCTS = [
   { name: 'Teh Hangat', price: 4000, stock: 50, lowStockAt: 10, desc: 'Teh hangat manis, diseduh langsung saat dipesan.', photo: 'images/teh-hangat.jpg', category: 'Minuman' },
 ];
 
+const C = { rupiah, validateProduct, addProduct, lowStockProducts, buildOrder, orderToWhatsAppText, setOrderStatus, NEXT_STATUS, draftDescription, DEMO_PRODUCTS, LOW_STOCK_DEFAULT };
+
 if (typeof module !== 'undefined') {
-  module.exports = { rupiah, validateProduct, addProduct, lowStockProducts, buildOrder, orderToWhatsAppText, setOrderStatus, NEXT_STATUS, draftDescription, DEMO_PRODUCTS, LOW_STOCK_DEFAULT };
+  module.exports = C;
+}
+if (typeof window !== 'undefined') {
+  window.C = C;
 }
