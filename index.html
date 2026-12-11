@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WarungKu — Katalog &amp; Pesanan Warung</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f6f3ec;color:#222}
+  header{background:#166534;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:20px} header p{margin:2px 0 0;font-size:13px;opacity:.9}
+  main{max-width:720px;margin:0 auto;padding:14px 14px 90px}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tabs button{flex:1;padding:10px;border:1px solid #166534;border-radius:10px;background:#fff;color:#166534;font-weight:700;cursor:pointer}
+  .tabs button.on{background:#166534;color:#fff}
+  .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .card h2{margin:0 0 8px;font-size:17px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .item{border:1px solid #ddd;border-radius:10px;padding:10px}
+  .item img{width:100%;height:110px;object-fit:cover;border-radius:8px;background:#eee}
+  .item .name{font-weight:700;margin-top:6px}
+  .item .price{color:#166534;font-weight:700}
+  .low{color:#b91c1c;font-weight:700;font-size:13px}
+  .out{color:#999;font-size:13px}
+  button{cursor:pointer}
+  .btn{background:#166534;color:#fff;border:0;border-radius:9px;padding:10px 14px;font-weight:700}
+  .btn.ghost{background:#fff;color:#166534;border:1px solid #166534}
+  .btn.wa{background:#25d366;color:#fff}
+  .btn.small{padding:6px 10px;font-size:13px}
+  input,select,textarea{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin:4px 0 10px;font-size:15px}
+  label{font-size:13px;font-weight:700}
+  .warn{background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:10px;margin-bottom:12px}
+  .ok{background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:10px;margin-bottom:12px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .qty{display:flex;gap:6px;align-items:center;margin-top:6px}
+  .qty button{width:30px;height:30px;border-radius:8px;border:1px solid #ccc;background:#fff;font-size:16px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;background:#dbeafe}
+  .badge.Baru{background:#fef9c3}.badge.Disiapkan{background:#dbeafe}.badge.Selesai{background:#bbf7d0}
+  .order{border-top:1px solid #eee;padding:10px 0}
+  footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #ddd;padding:10px 14px;display:flex;gap:8px;justify-content:space-between;align-items:center}
+  .hidden{display:none}
+  .hint{font-size:13px;color:#555}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛒 WarungKu</h1>
+  <p>Katalog &amp; pesanan warung — Bu Ratna · Warung Bu Ratna</p>
+</header>
+<main>
+  <div id="demoBanner" class="ok hidden">Mode demo untuk juri — katalog contoh, tanpa login. Data tersimpan di perangkat ini saja.</div>
+  <div class="tabs">
+    <button id="tabCatalog" class="on" onclick="showTab('catalog')">Katalog</button>
+    <button id="tabOwner" onclick="showTab('owner')">Dasbor Pemilik</button>
+  </div>
+
+  <!-- CATALOG (customer, no login) -->
+  <section id="viewCatalog">
+    <div class="card">
+      <h2>Katalog Warung Bu Ratna</h2>
+      <p class="hint">Pilih barang, atur jumlah, lalu kirim sebagai satu pesanan WhatsApp yang rapi.</p>
+      <div class="row">
+        <button class="btn ghost small" onclick="shareCatalog()">📤 Bagikan katalog ke WhatsApp</button>
+        <button class="btn ghost small" onclick="copyCatalogLink()">🔗 Salin tautan katalog</button>
+      </div>
+      <p id="shareOut" class="hint"></p>
+    </div>
+    <div id="lowBanner"></div>
+    <div id="catalog" class="grid"></div>
+    <div class="card">
+      <h2>Keranjang</h2>
+      <div id="cart"></div>
+      <label>Nama kamu</label>
+      <input id="custName" placeholder="cth: Ratna / Budi">
+      <button class="btn wa" onclick="sendOrder()">📲 Pesan via WhatsApp</button>
+      <p id="orderOut" class="hint"></p>
+    </div>
+  </section>
+
+  <!-- OWNER DASHBOARD -->
+  <section id="viewOwner" class="hidden">
+    <div id="ownerGate" class="card">
+      <h2>Masuk sebagai pemilik</h2>
+      <p class="hint">Mode demo: pakai akun demo <b>demo@warungku.id</b> / <b>demo1234</b>. Di produksi ini login Cognito (Amplify Auth).</p>
+      <label>Email</label><input id="ownerEmail" value="demo@warungku.id">
+      <label>Kata sandi</label><input id="ownerPass" type="password" value="demo1234">
+      <button class="btn" onclick="ownerLogin()">Masuk</button>
+      <p id="loginOut" class="hint"></p>
+    </div>
+    <div id="ownerDash" class="hidden">
+      <div class="card">
+        <h2>Tambah barang (dari HP)</h2>
+        <label>Foto barang</label><input id="pPhoto" type="file" accept="image/*">
+        <label>Nama barang</label><input id="pName" placeholder="cth: Gula Pasir 1 kg">
+        <label>Kategori</label><select id="pCat"><option>Kelontong</option><option>Makanan</option><option>Minuman</option></select>
+        <label>Harga (Rp)</label><input id="pPrice" type="number" min="1" placeholder="17500">
+        <label>Stok</label><input id="pStock" type="number" min="0" placeholder="12">
+        <label>Batas stok menipis</label><input id="pLow" type="number" min="0" value="5">
+        <label>Deskripsi</label><textarea id="pDesc" rows="2" placeholder="Deskripsi singkat barang"></textarea>
+        <div class="row">
+          <button class="btn ghost small" onclick="draftDesc()">✨ Bantu tulis deskripsi</button>
+          <button class="btn" onclick="addProductUI()">＋ Simpan barang</button>
+        </div>
+        <p id="addOut" class="hint"></p>
+      </div>
+      <div id="stockWarn"></div>
+      <div class="card">
+        <h2>Dasbor pesanan</h2>
+        <div id="orders"></div>
+      </div>
+      <button class="btn ghost" onclick="ownerLogout()">Keluar</button>
+    </div>
+  </section>
+</main>
+<footer>
+  <span id="footTotal"><b>Total keranjang: Rp0</b></span>
+  <button class="btn wa" onclick="sendOrder()">Pesan via WhatsApp</button>
+</footer>
+<script src="src/core.js"></script>
+<script>
+const SHOP = { name: 'Warung Bu Ratna', phone: '6281234567890' };
+const KEY = 'warungku-v1';
+const params = new URLSearchParams(location.search);
+const DEMO = params.get('demo') === '1';
+let state = load();
+let cart = {}; // productId -> qty
+let owner = false;
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.products) return s; } catch (e) {}
+  return { products: [], orders: [] };
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function seedDemo() {
+  state.products = C.DEMO_PRODUCTS.map(p => ({ ...p, id: 'prd-demo-' + Math.random().toString(36).slice(2,7), createdAt: new Date().toISOString() }));
+  state.orders = []; save();
+}
+if (DEMO) document.getElementById('demoBanner').classList.remove('hidden');
+if (!state.products.length) seedDemo();
+
+function showTab(t) {
+  document.getElementById('viewCatalog').classList.toggle('hidden', t !== 'catalog');
+  document.getElementById('viewOwner').classList.toggle('hidden', t !== 'owner');
+  document.getElementById('tabCatalog').classList.toggle('on', t === 'catalog');
+  document.getElementById('tabOwner').classList.toggle('on', t === 'owner');
+  if (t === 'owner') renderOwner();
+}
+
+function renderCatalog() {
+  const el = document.getElementById('catalog');
+  const cats = ['Makanan', 'Minuman', 'Kelontong'];
+  const icons = { Makanan: '🍚', Minuman: '🥤', Kelontong: '🛒' };
+  const itemHtml = p => {
+    const q = cart[p.id] || 0;
+    const low = p.stock <= p.lowStockAt;
+    return `<div class="item">
+      ${p.photo ? `<img src="${p.photo}" alt="">` : `<div style="height:110px;border-radius:8px;background:#dcfce7;display:flex;align-items:center;justify-content:center;font-size:40px">🛍️</div>`}
+      <div class="name">${esc(p.name)}</div>
+      <div class="price">${C.rupiah(p.price)}</div>
+      <div class="${p.stock === 0 ? 'out' : low ? 'low' : ''}">${p.stock === 0 ? 'Stok habis' : low ? '⚠️ Stok menipis: ' + p.stock : 'Stok: ' + p.stock}</div>
+      <div class="hint">${esc(p.desc || '')}</div>
+      <div class="qty"><button onclick="chgQty('${p.id}',-1)">−</button><b>${q}</b><button onclick="chgQty('${p.id}',1)" ${p.stock === 0 || q >= p.stock ? 'disabled' : ''}>＋</button></div>
+    </div>`;
+  };
+  el.innerHTML = cats.map(c => {
+    const items = state.products.filter(p => (p.category || 'Kelontong') === c);
+    if (!items.length) return '';
+    return `<h3 style="grid-column:1/-1;margin:14px 0 2px;font-size:16px">${icons[c]} ${c}</h3>` + items.map(itemHtml).join('');
+  }).join('') || '<p class="hint">Katalog masih kosong.</p>';
+  const lows = C.lowStockProducts(state.products);
+  document.getElementById('lowBanner').innerHTML = lows.length
+    ? `<div class="warn">⚠️ Stok menipis: ${lows.map(p => esc(p.name) + ' (' + p.stock + ')').join(', ')} — waktunya kulak.</div>` : '';
+  renderCart();
+}
+function renderCart() {
+  const lines = Object.entries(cart).filter(([, q]) => q > 0);
+  let total = 0;
+  document.getElementById('cart').innerHTML = lines.length ? lines.map(([id, q]) => {
+    const p = state.products.find(x => x.id === id); if (!p) return '';
+    total += p.price * q;
+    return `<div class="row" style="justify-content:space-between"><span>${esc(p.name)} x${q}</span><b>${C.rupiah(p.price * q)}</b></div>`;
+  }).join('') : '<p class="hint">Keranjang masih kosong.</p>';
+  document.getElementById('footTotal').innerHTML = `<b>Total keranjang: ${C.rupiah(total)}</b>`;
+}
+function chgQty(id, d) {
+  const p = state.products.find(x => x.id === id); if (!p) return;
+  cart[id] = Math.max(0, Math.min(p.stock, (cart[id] || 0) + d));
+  renderCatalog();
+}
+function shareCatalog() {
+  const url = location.origin + location.pathname + '?demo=1';
+  window.open(`https://wa.me/?text=${encodeURIComponent('Katalog Warung Bu Ratna: ' + url)}`, '_blank');
+  document.getElementById('shareOut').textContent = 'Tautan katalog dibuka di WhatsApp — bagikan ke status / grup / pelanggan.';
+}
+function copyCatalogLink() {
+  const url = location.origin + location.pathname + '?demo=1';
+  navigator.clipboard && navigator.clipboard.writeText(url);
+  document.getElementById('shareOut').textContent = 'Tautan katalog: ' + url;
+}
+function sendOrder() {
+  const lines = Object.entries(cart).filter(([, q]) => q > 0).map(([id, q]) => ({ productId: id, qty: q }));
+  const r = C.buildOrder(state.products, lines, document.getElementById('custName').value);
+  if (r.errors.length) { document.getElementById('orderOut').textContent = '⚠️ ' + r.errors.join('; '); return; }
+  state.orders.push(r.order); save();
+  const w = C.orderToWhatsAppText(r.order, SHOP.name, SHOP.phone);
+  document.getElementById('orderOut').innerHTML = `✅ Pesanan ${r.order.id} tersimpan di dasbor. <a href="${w.url}" target="_blank">Buka WhatsApp untuk mengirim pesan rapi ini</a>`;
+  cart = {}; renderCatalog(); renderOwner();
+}
+function ownerLogin() {
+  const e = document.getElementById('ownerEmail').value.trim();
+  const p = document.getElementById('ownerPass').value;
+  if (e === 'demo@warungku.id' && p === 'demo1234') { owner = true; renderOwner(); }
+  else document.getElementById('loginOut').textContent = 'Email / kata sandi salah (demo: demo@warungku.id / demo1234).';
+}
+function ownerLogout() { owner = false; renderOwner(); }
+function renderOwner() {
+  document.getElementById('ownerGate').classList.toggle('hidden', owner);
+  document.getElementById('ownerDash').classList.toggle('hidden', !owner);
+  if (!owner) return;
+  const lows = C.lowStockProducts(state.products);
+  document.getElementById('stockWarn').innerHTML = lows.length
+    ? `<div class="warn">⚠️ <b>Peringatan stok menipis:</b> ${lows.map(p => esc(p.name) + ' — tersisa ' + p.stock).join(', ')}. Segera kulak sebelum kehabisan.</div>` : '';
+  document.getElementById('orders').innerHTML = state.orders.length ? state.orders.slice().reverse().map(o => {
+    const next = C.NEXT_STATUS[o.status];
+    return `<div class="order"><div class="row" style="justify-content:space-between"><b>${esc(o.customerName)}</b><span class="badge ${o.status}">${o.status}</span></div>
+      <div class="hint">${o.id} · ${new Date(o.createdAt).toLocaleString('id-ID')}</div>
+      ${o.items.map(i => `<div>${esc(i.name)} x${i.qty} — ${C.rupiah(i.price * i.qty)}</div>`).join('')}
+      <b>Total: ${C.rupiah(o.total)}</b>
+      <div class="row" style="margin-top:6px">${next ? `<button class="btn small" onclick="advanceOrder('${o.id}','${next}')">Ubah ke ${next}</button>` : ''}<button class="btn ghost small" onclick="replyWA('${o.id}')">Balas via WhatsApp</button></div></div>`;
+  }).join('') : '<p class="hint">Belum ada pesanan masuk.</p>';
+}
+function advanceOrder(id, status) {
+  const r = C.setOrderStatus(state.orders, state.products, id, status);
+  if (r.errors.length) { alert(r.errors.join('; ')); return; }
+  state.orders = r.orders; state.products = r.products; save(); renderCatalog(); renderOwner();
+}
+function replyWA(id) {
+  const o = state.orders.find(x => x.id === id); if (!o) return;
+  const w = C.orderToWhatsAppText(o, SHOP.name, SHOP.phone);
+  window.open(w.url, '_blank');
+}
+function draftDesc() {
+  const name = document.getElementById('pName').value;
+  const price = Number(document.getElementById('pPrice').value) || 0;
+  document.getElementById('pDesc').value = C.draftDescription(name, price);
+  document.getElementById('addOut').textContent = 'Draf deskripsi dibuat (demo lokal — di produksi memakai Amazon Bedrock). Silakan edit sebelum disimpan.';
+}
+function addProductUI() {
+  const file = document.getElementById('pPhoto').files[0];
+  const done = (photo) => {
+    const r = C.addProduct(state.products, {
+      name: document.getElementById('pName').value,
+      price: Number(document.getElementById('pPrice').value),
+      stock: Number(document.getElementById('pStock').value),
+      lowStockAt: Number(document.getElementById('pLow').value),
+      desc: document.getElementById('pDesc').value, photo,
+      category: document.getElementById('pCat').value,
+    });
+    if (r.errors.length) { document.getElementById('addOut').textContent = '⚠️ ' + r.errors.join('; '); return; }
+    state.products = r.products; save(); renderCatalog();
+    document.getElementById('addOut').textContent = '✅ Barang tersimpan: ' + r.product.name;
+    ['pName','pPrice','pStock','pDesc'].forEach(i => document.getElementById(i).value = '');
+  };
+  if (file) { const rd = new FileReader(); rd.onload = () => done(rd.result); rd.readAsDataURL(file); }
+  else done('');
+}
+function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+renderCatalog();
+</script>
+</body>
+</html>
